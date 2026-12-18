@@ -1,0 +1,30 @@
+name: Mirror Andarium release
+# Menyalin IPA resmi dari imxieyi/Kernarium ke release di fork ini.
+# Build dari source butuh Mac + Xcode 27 + image Android hasil build terpisah,
+# jadi di CI kita hanya menyalin binary resmi (sumber kodenya ada di repo ini, GPL-2.0-or-later).
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag rilis upstream
+        default: andarium-1.3
+        required: true
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Unduh IPA dari upstream
+        run: |
+          gh release download "$TAG" -R imxieyi/Kernarium -p '*.ipa' -D dl
+          ls -l dl
+          (cd dl && sha256sum *.ipa | tee SHA256SUMS.txt)
+      - name: Buat release di fork
+        run: |
+          gh release create "$TAG" dl/* -R "$GITHUB_REPOSITORY" \
+            --title "Andarium (mirror ${TAG})" \
+            --notes "Salinan IPA resmi dari https://github.com/imxieyi/Kernarium/releases/tag/${TAG}. Sumber kode: repo ini (GPL-2.0-or-later). Hash ada di SHA256SUMS.txt. Tambahkan source ke AltStore/SideStore: https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/sideload/source.json"
